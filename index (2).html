@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8"/>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Continuous Probability Modeling</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+
+:root {
+
+  --bg: #1a0a14;
+
+  --surface: #2a1220;
+
+  --surface2: #3a1a2e;
+
+  --border: #5a2a44;
+
+  --pink: #f472b6;
+
+  --rose: #fb7185;
+
+  --purple: #c084fc;
+
+  --lavender: #a78bfa;
+
+  --text: #fce7f3;
+
+  --muted: #c084aa;
+
+  --green: #34d399;
+
+  --gold: #fbbf24;
+
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+header {
+
+  background: linear-gradient(135deg, #3a0a28 0%, #1a0a14 60%);
+
+  border-bottom: 1px solid var(--border);
+
+  padding: 1.25rem 2rem;
+
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+
+}
+
+header h1 { font-size: 1.25rem; font-weight: 700; background: linear-gradient(90deg, #f472b6, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+header p { color: var(--muted); font-size: 0.8rem; margin-top: 1px; }
+
+.badge-row { display: flex; gap: 6px; }
+
+.badge { font-size: 0.7rem; padding: 3px 10px; border-radius: 20px; font-weight: 700; letter-spacing: 0.06em; }
+
+.b-pink { background: rgba(244,114,182,0.2); color: var(--pink); border: 1px solid rgba(244,114,182,0.4); }
+
+.b-purple { background: rgba(192,132,252,0.2); color: var(--purple); border: 1px solid rgba(192,132,252,0.4); }
+
+.tabs { display: flex; gap: 4px; background: var(--surface); padding: 0.7rem 2rem 0; border-bottom: 1px solid var(--border); }
+
+.tab { padding: 0.55rem 1.3rem; border-radius: 8px 8px 0 0; border: 1px solid transparent; cursor: pointer; font-size: 0.85rem; color: var(--muted); transition: all 0.2s; background: transparent; }
+
+.tab:hover { color: var(--text); background: var(--surface2); }
+
+.tab.active { background: var(--bg); color: var(--pink); border-color: var(--border); border-bottom-color: var(--bg); font-weight: 700; }
+
+.panel { display: none; padding: 1.5rem 2rem 2rem; max-width: 1120px; margin: 0 auto; }
+
+.panel.active { display: block; }
+
+.grid2 { display: grid; grid-template-columns: 320px 1fr; gap: 1.25rem; align-items: start; }
+
+@media(max-width:780px){ .grid2 { grid-template-columns: 1fr; } }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.2rem; }
+
+.card h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.9rem; }
+
+label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; margin-top: 0.65rem; }
+
+input[type=number], select, input[type=text] {
+
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+
+  border-radius: 8px; padding: 0.45rem 0.7rem; color: var(--text); font-size: 0.85rem;
+
+  transition: border-color 0.2s; outline: none;
+
+}
+
+input[type=number]:focus, select:focus, input[type=text]:focus { border-color: var(--pink); box-shadow: 0 0 0 2px rgba(244,114,182,0.15); }
+
+select { cursor: pointer; }
+
+option { background: #2a1220; }
+
+.btn { display: block; width: 100%; background: linear-gradient(135deg, #e879a0, #c084fc); color: #fff; border: none; border-radius: 9px; padding: 0.6rem 1.2rem; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 0.9rem; text-align: center; letter-spacing: 0.02em; }
+
+.btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+.btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+
+.btn.secondary:hover { border-color: var(--pink); filter: none; }
+
+.dist-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 1.1rem; }
+
+.dist-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 0.45rem 0.3rem; text-align: center; cursor: pointer; font-size: 0.78rem; color: var(--muted); transition: all 0.18s; }
+
+.dist-btn:hover { border-color: var(--pink); color: var(--text); }
+
+.dist-btn.active { border-color: var(--pink); background: rgba(244,114,182,0.13); color: var(--pink); font-weight: 700; }
+
+.params-section { }
+
+.hidden { display: none !important; }
+
+textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.7rem; color: var(--text); font-size: 0.82rem; resize: vertical; outline: none; font-family: monospace; }
+
+textarea:focus { border-color: var(--pink); }
+
+.prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 0.75rem; }
+
+.prob-card { background: var(--surface2); border-radius: 9px; padding: 0.65rem 0.8rem; border: 1px solid var(--border); }
+
+.prob-card .plabel { font-size: 0.7rem; color: var(--muted); }
+
+.prob-card .pvalue { font-size: 1.3rem; font-weight: 800; background: linear-gradient(90deg, var(--pink), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-top: 1px; }
+
+.prob-card.wide { grid-column: span 2; }
+
+.chart-wrap { position: relative; background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 0.75rem; }
+
+canvas.interactive { cursor: ew-resize; }
+
+.hint { font-size: 0.74rem; color: var(--muted); margin-top: 6px; text-align: center; }
+
+.hint span { color: var(--pink); }
+
+.formula-box { background: var(--surface2); border-radius: 9px; padding: 0.7rem 0.9rem; margin-top: 0.75rem; font-family: monospace; font-size: 0.8rem; color: var(--lavender); border-left: 3px solid var(--purple); }
+
+.section-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 1.1rem; color: var(--text); }
+
+.interp { background: rgba(52,211,153,0.08); border-left: 3px solid var(--green); padding: 0.7rem 0.9rem; border-radius: 0 9px 9px 0; font-size: 0.82rem; margin-top: 0.9rem; }
+
+.result-box { background: var(--surface2); border-radius: 9px; padding: 0.85rem 1rem; margin-top: 0.75rem; font-size: 0.83rem; line-height: 1.8; border: 1px solid var(--border); }
+
+.result-box strong { color: var(--pink); }
+
+.ai-record { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-top: 1.5rem; }
+
+.ai-record h2 { font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; color: var(--pink); }
+
+.ai-record a { color: var(--lavender); text-decoration: underline; display: block; margin-bottom: 0.35rem; font-size: 0.85rem; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+.upload-area { border: 2px dashed var(--border); border-radius: 10px; padding: 1.25rem; text-align: center; color: var(--muted); font-size: 0.82rem; cursor: pointer; transition: border-color 0.2s; display: block; }
+
+.upload-area:hover { border-color: var(--pink); color: var(--text); }
+
+input[type=file] { display: none; }
+
+.fit-params-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 6px; margin-top: 0.5rem; }
+
+.fit-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.76rem; }
+
+.fit-card .fname { color: var(--purple); font-weight: 700; font-size: 0.78rem; }
+
+.fit-card .fparam { color: var(--muted); margin-top: 2px; }
+
+.drag-tip { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--muted); margin-top: 6px; justify-content: center; }
+
+.drag-tip .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <div>
+
+    <h1>✦ Continuous Probability Modeling</h1>
+
+    <p>Global Economics · Grade 10 · Term 3 · Learning Evidence 4 · C8–C9–C10</p>
+
+  </div>
+
+  <div class="badge-row">
+
+    <span class="badge b-pink">C8</span>
+
+    <span class="badge b-purple">C9</span>
+
+    <span class="badge b-pink">C10</span>
+
+  </div>
+
+</header>
+
+<div class="tabs">
+
+  <div class="tab active" onclick="switchTab('c8')">✦ C8 — Simulation</div>
+
+  <div class="tab" onclick="switchTab('c9')">✦ C9 — Data Modeling</div>
+
+  <div class="tab" onclick="switchTab('info')">✦ AI Record</div>
+
+</div>
+
+<!-- ========== C8 ========== -->
+
+<div id="panel-c8" class="panel active">
+
+  <p class="section-title">Probability Distribution Simulator</p>
+
+  <div class="dist-grid">
+
+    <div class="dist-btn active" onclick="selectDist(this,'uniform')">Uniform</div>
+
+    <div class="dist-btn" onclick="selectDist(this,'triangular')">Triangular</div>
+
+    <div class="dist-btn" onclick="selectDist(this,'linear')">Linear</div>
+
+    <div class="dist-btn" onclick="selectDist(this,'piecewise')">Piecewise</div>
+
+    <div class="dist-btn" onclick="selectDist(this,'normal')">Normal</div>
+
+  </div>
+
+  <div class="grid2">
+
+    <!-- LEFT: param cards -->
+
+    <div>
+
+      <!-- UNIFORM -->
+
+      <div id="params-uniform" class="card params-section">
+
+        <h3>Uniform Parameters</h3>
+
+        <label>Lower endpoint a</label>
+
+        <input type="number" id="u-a" value="0" step="0.5" oninput="updateC8()"/>
+
+        <label>Upper endpoint b</label>
+
+        <input type="number" id="u-b" value="10" step="0.5" oninput="updateC8()"/>
+
+        <div class="divider"></div>
+
+        <h3>Probability Bounds (drag on graph ↑)</h3>
+
+        <label>x₁ — lower bound</label>
+
+        <input type="number" id="u-x1" value="2" step="0.1" oninput="updateC8()"/>
+
+        <label>x₂ — upper bound</label>
+
+        <input type="number" id="u-x2" value="7" step="0.1" oninput="updateC8()"/>
+
+        <div class="prob-grid">
+
+          <div class="prob-card"><div class="plabel">P(X &lt; x₁)</div><div class="pvalue" id="u-pb">—</div></div>
+
+          <div class="prob-card"><div class="plabel">P(X &gt; x₂)</div><div class="pvalue" id="u-pa">—</div></div>
+
+          <div class="prob-card wide"><div class="plabel">P(x₁ &lt; X &lt; x₂)</div><div class="pvalue" id="u-pb2">—</div></div>
+
+        </div>
+
+      </div>
+
+      <!-- TRIANGULAR -->
+
+      <div id="params-triangular" class="card params-section hidden">
+
+        <h3>Triangular Parameters</h3>
+
+        <label>Lower endpoint a</label>
+
+        <input type="number" id="t-a" value="0" step="0.5" oninput="updateC8()"/>
+
+        <label>Mode c</label>
+
+        <input type="number" id="t-c" value="4" step="0.5" oninput="updateC8()"/>
+
+        <label>Upper endpoint b</label>
+
+        <input type="number" id="t-b" value="10" step="0.5" oninput="updateC8()"/>
+
+        <div class="divider"></div>
+
+        <h3>Probability Bounds (drag on graph ↑)</h3>
+
+        <label>x₁ — lower bound</label>
+
+        <input type="number" id="t-x1" value="2" step="0.1" oninput="updateC8()"/>
+
+        <label>x₂ — upper bound</label>
+
+        <input type="number" id="t-x2" value="7" step="0.1" oninput="updateC8()"/>
+
+        <div class="prob-grid">
+
+          <div class="prob-card"><div class="plabel">P(X &lt; x₁)</div><div class="pvalue" id="t-pb">—</div></div>
+
+          <div class="prob-card"><div class="plabel">P(X &gt; x₂)</div><div class="pvalue" id="t-pa">—</div></div>
+
+          <div class="prob-card wide"><div class="plabel">P(x₁ &lt; X &lt; x₂)</div><div class="pvalue" id="t-pb2">—</div></div>
+
+        </div>
+
+      </div>
+
+      <!-- LINEAR -->
+
+      <div id="params-linear" class="card params-section hidden">
+
+        <h3>Linear PDF Parameters</h3>
+
+        <label>Lower endpoint a</label>
+
+        <input type="number" id="l-a" value="0" step="0.5" oninput="updateC8()"/>
+
+        <label>Upper endpoint b</label>
+
+        <input type="number" id="l-b" value="10" step="0.5" oninput="updateC8()"/>
+
+        <label>Direction</label>
+
+        <select id="l-dir" onchange="updateC8()">
+
+          <option value="inc">Increasing ↗</option>
+
+          <option value="dec">Decreasing ↘</option>
+
+        </select>
+
+        <div class="divider"></div>
+
+        <h3>Probability Bounds (drag on graph ↑)</h3>
+
+        <label>x₁ — lower bound</label>
+
+        <input type="number" id="l-x1" value="2" step="0.1" oninput="updateC8()"/>
+
+        <label>x₂ — upper bound</label>
+
+        <input type="number" id="l-x2" value="7" step="0.1" oninput="updateC8()"/>
+
+        <div class="prob-grid">
+
+          <div class="prob-card"><div class="plabel">P(X &lt; x₁)</div><div class="pvalue" id="l-pb">—</div></div>
+
+          <div class="prob-card"><div class="plabel">P(X &gt; x₂)</div><div class="pvalue" id="l-pa">—</div></div>
+
+          <div class="prob-card wide"><div class="plabel">P(x₁ &lt; X &lt; x₂)</div><div class="pvalue" id="l-pb2">—</div></div>
+
+        </div>
+
+      </div>
+
+      <!-- PIECEWISE -->
+
+      <div id="params-piecewise" class="card params-section hidden">
+
+        <h3>Piecewise PDF</h3>
+
+        <p style="font-size:0.75rem;color:var(--muted);margin-bottom:6px">Each line: a, b, k &nbsp;→&nbsp; f(x)=k on [a,b]. Auto-normalized.</p>
+
+        <textarea id="pw-pieces" rows="4">0,4,1
+
+4,7,3
+
+7,10,1</textarea>
+
+        <button class="btn secondary" onclick="updateC8()" style="margin-top:6px">↻ Update</button>
+
+        <div class="divider"></div>
+
+        <h3>Probability Bounds (drag on graph ↑)</h3>
+
+        <label>x₁ — lower bound</label>
+
+        <input type="number" id="pw-x1" value="1" step="0.1" oninput="updateC8()"/>
+
+        <label>x₂ — upper bound</label>
+
+        <input type="number" id="pw-x2" value="8" step="0.1" oninput="updateC8()"/>
+
+        <div class="prob-grid">
+
+          <div class="prob-card"><div class="plabel">P(X &lt; x₁)</div><div class="pvalue" id="pw-pb">—</div></div>
+
+          <div class="prob-card"><div class="plabel">P(X &gt; x₂)</div><div class="pvalue" id="pw-pa">—</div></div>
+
+          <div class="prob-card wide"><div class="plabel">P(x₁ &lt; X &lt; x₂)</div><div class="pvalue" id="pw-pb2">—</div></div>
+
+        </div>
+
+      </div>
+
+      <!-- NORMAL -->
+
+      <div id="params-normal" class="card params-section hidden">
+
+        <h3>Normal Distribution</h3>
+
+        <label>Mean μ</label>
+
+        <input type="number" id="n-mu" value="50" step="1" oninput="updateC8()"/>
+
+        <label>Standard deviation σ</label>
+
+        <input type="number" id="n-sigma" value="10" step="0.5" min="0.1" oninput="updateC8()"/>
+
+        <div class="divider"></div>
+
+        <h3>Probability Bounds (drag on graph ↑)</h3>
+
+        <label>x₁ — lower bound</label>
+
+        <input type="number" id="n-x1" value="40" step="0.5" oninput="updateC8()"/>
+
+        <label>x₂ — upper bound</label>
+
+        <input type="number" id="n-x2" value="60" step="0.5" oninput="updateC8()"/>
+
+        <div class="prob-grid">
+
+          <div class="prob-card"><div class="plabel">P(X &lt; x₁)</div><div class="pvalue" id="n-pb">—</div></div>
+
+          <div class="prob-card"><div class="plabel">P(X &gt; x₂)</div><div class="pvalue" id="n-pa">—</div></div>
+
+          <div class="prob-card wide"><div class="plabel">P(x₁ &lt; X &lt; x₂)</div><div class="pvalue" id="n-pb2">—</div></div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- RIGHT: canvas -->
+
+    <div>
+
+      <div class="chart-wrap">
+
+        <canvas id="c8-canvas" class="interactive" style="width:100%;height:320px"></canvas>
+
+      </div>
+
+      <div class="drag-tip">
+
+        <div class="dot" style="background:var(--rose)"></div> drag the <span style="color:var(--rose);font-weight:700">pink line</span> (x₁) &nbsp;
+
+        <div class="dot" style="background:var(--purple)"></div> drag the <span style="color:var(--purple);font-weight:700">purple line</span> (x₂) &nbsp;
+
+        directly on the graph
+
+      </div>
+
+      <div id="c8-formula" class="formula-box"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ========== C9 ========== -->
+
+<div id="panel-c9" class="panel">
+
+  <p class="section-title">Data Modeling — Parameter Estimation &amp; Fitting</p>
+
+  <div class="grid2">
+
+    <div>
+
+      <div class="card">
+
+        <h3>Upload or Paste Data</h3>
+
+        <label class="upload-area" for="c9-file">
+
+          <div style="font-size:1.3rem">🌸</div>
+
+          <div style="margin-top:4px;font-weight:600;color:var(--text)">Click to upload CSV</div>
+
+          <div style="font-size:0.73rem;margin-top:3px">One column of numbers</div>
+
+        </label>
+
+        <input type="file" id="c9-file" accept=".csv,.txt" onchange="loadCSV(event)"/>
+
+        <label style="margin-top:0.75rem">Or paste values (comma / newline)</label>
+
+        <textarea id="c9-raw" rows="4" placeholder="e.g. 12.3, 15.6, 18.0, 9.4 ..."></textarea>
+
+        <button class="btn secondary" onclick="parseC9Data()" style="width:auto;padding:0.4rem 1rem;margin-top:6px">Load Data</button>
+
+      </div>
+
+      <div class="card" style="margin-top:1rem">
+
+        <h3>Distribution to Fit</h3>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px">
+
+          <div class="dist-btn active" onclick="selectFit(this,'uniform')">Uniform</div>
+
+          <div class="dist-btn" onclick="selectFit(this,'triangular')">Triangular</div>
+
+          <div class="dist-btn" onclick="selectFit(this,'linear')">Linear</div>
+
+          <div class="dist-btn" onclick="selectFit(this,'piecewise')">Piecewise</div>
+
+          <div class="dist-btn" onclick="selectFit(this,'normal')">Normal</div>
+
+        </div>
+
+        <button class="btn" onclick="fitDist()">✦ Fit Distribution</button>
+
+      </div>
+
+      <div id="fit-params-card" class="card hidden" style="margin-top:1rem">
+
+        <h3>Estimated Parameters</h3>
+
+        <div id="fit-params-content" class="fit-params-grid"></div>
+
+      </div>
+
+    </div>
+
+    <div>
+
+      <div class="chart-wrap" style="height:360px; padding:0.75rem;">
+
+        <canvas id="c9-canvas" style="width:100%;height:340px"></canvas>
+
+      </div>
+
+      <div id="c9-interp" class="interp hidden"></div>
+
+      <div id="c9-probs" class="result-box hidden"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ========== AI RECORD ========== -->
+
+<div id="panel-info" class="panel">
+
+  <div class="ai-record" id="ai-development-record">
+
+    <h2>✦ AI Development Record — AI Conversations Used</h2>
+
+    <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem">The following AI conversations were used to help create and develop this webpage:</p>
+
+    <a href="https://claude.ai/share/567a5527-3c2e-470d-9e4a-3d9e31d1444e" target="_blank">→ Claude.ai — AI conversation used for page development</a>
+
+    <a href="https://chatgpt.com/share/6a208207-d7c0-83e9-8932-be48e12c552f" target="_blank">→ ChatGPT — AI conversation used for page development</a>
+
+    <a href="https://gemini.google.com/share/4c0d6d48b103" target="_blank">→ Gemini — AI conversation used for page development</a>
+
+    <div class="divider"></div>
+
+    <p style="font-size:0.82rem;color:var(--muted);line-height:1.9">
+
+      <strong style="color:var(--text)">How AI was used:</strong> Generated the HTML/CSS/JS structure, probability math functions, interactive canvas drag logic, and parameter estimation routines.<br>
+
+      <strong style="color:var(--text)">What was verified:</strong> All probability results were checked against known analytic values (e.g. Uniform P = (x₂−x₁)/(b−a); Normal 68-95-99.7 rule).<br>
+
+      <strong style="color:var(--text)">Testing:</strong> Each distribution was tested with edge cases — bounds equal to parameters, very small σ, single-piece piecewise.
+
+    </p>
+
+  </div>
+
+  <div class="card" style="margin-top:1.5rem">
+
+    <h3>Deployed Webpage URL</h3>
+
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:6px">Paste your GitHub Pages link after deploying:</p>
+
+    <input type="text" id="deploy-url" placeholder="https://yourusername.github.io/repo-name/"/>
+
+    <div id="deploy-show" style="margin-top:6px;font-size:0.82rem;"></div>
+
+    <button class="btn secondary" onclick="saveUrl()" style="width:auto;margin-top:6px;padding:0.4rem 1rem">Save link</button>
+
+  </div>
+
+</div>
+
+<script>
+
+// ===== STATE =====
+
+let currentDist = 'uniform';
+
+let currentFitDist = 'uniform';
+
+let c9Data = [];
+
+// canvas drag state
+
+let dragState = null; // 'x1' | 'x2' | null
+
+let c8Xs = [], c8Ys = [], c8Domain = [0,10];
+
+// ===== TABS =====
+
+function switchTab(id) {
+
+  ['c8','c9','info'].forEach((t,i) => {
+
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t===id);
+
+    document.getElementById('panel-'+t).classList.toggle('active', t===id);
+
+  });
+
+}
+
+function selectDist(el, d) {
+
+  currentDist = d;
+
+  document.querySelectorAll('.dist-grid .dist-btn').forEach(b => b.classList.remove('active'));
+
+  el.classList.add('active');
+
+  document.querySelectorAll('.params-section').forEach(s => s.classList.add('hidden'));
+
+  document.getElementById('params-'+d).classList.remove('hidden');
+
+  updateC8();
+
+}
+
+function selectFit(el, d) {
+
+  currentFitDist = d;
+
+  document.querySelectorAll('#panel-c9 .dist-btn').forEach(b => b.classList.remove('active'));
+
+  el.classList.add('active');
+
+}
+
+// ===== MATH =====
+
+function erf(x) {
+
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+
+  const s=x<0?-1:1; x=Math.abs(x);
+
+  const t=1/(1+p*x);
+
+  return s*(1-((((a5*t+a4)*t+a3)*t+a2)*t+a1)*t*Math.exp(-x*x));
+
+}
+
+function normalCDF(x,mu,s){ return 0.5*(1+erf((x-mu)/(s*Math.sqrt(2)))); }
+
+function normalPDF(x,mu,s){ return Math.exp(-0.5*((x-mu)/s)**2)/(s*Math.sqrt(2*Math.PI)); }
+
+function triCDF(x,a,c,b){
+
+  if(x<=a)return 0; if(x>=b)return 1;
+
+  if(x<=c)return (x-a)**2/((b-a)*(c-a));
+
+  return 1-(b-x)**2/((b-a)*(b-c));
+
+}
+
+function integrate(fn,a,b,n=600){
+
+  if(b<=a)return 0;
+
+  const h=(b-a)/n; let s=0.5*(fn(a)+fn(b));
+
+  for(let i=1;i<n;i++) s+=fn(a+i*h);
+
+  return s*h;
+
+}
+
+function linPDF(a,b,dir){ const L=b-a; return x=>{ if(x<a||x>b)return 0; const t=(x-a)/L; return dir==='inc'?2*t/L:2*(1-t)/L; }; }
+
+function parsePW(text){
+
+  const ps=text.trim().split('\n').map(l=>{ const[a,b,k]=l.split(',').map(Number); return{a,b,k}; });
+
+  const area=ps.reduce((s,p)=>s+p.k*(p.b-p.a),0);
+
+  return{ps,area};
+
+}
+
+function pwPDF(x,ps,area){ for(const p of ps){ if(x>=p.a&&x<=p.b)return p.k/area; } return 0; }
+
+function pwCDF(x,ps,area){ let c=0; for(const p of ps){ if(x<=p.a)break; const u=Math.min(x,p.b); c+=(p.k/area)*(u-p.a); if(x<=p.b)break; } return c; }
+
+// ===== GET PDF/CDF FUNCTIONS =====
+
+function getPDFandCDF(dist) {
+
+  if(dist==='uniform'){
+
+    const a=+v('u-a'), b=+v('u-b');
+
+    const pdf=x=>(x>=a&&x<=b?1/(b-a):0);
+
+    const cdf=x=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+
+    return{pdf,cdf,domain:[a-Math.max(1,(b-a)*0.12), b+Math.max(1,(b-a)*0.12)],x1id:'u-x1',x2id:'u-x2',pbid:'u-pb',paid:'u-pa',pb2id:'u-pb2',formula:`Uniform(a=${a}, b=${b}) — f(x) = 1/(b−a) = ${(1/(b-a)).toFixed(4)}`};
+
+  }
+
+  if(dist==='triangular'){
+
+    const a=+v('t-a'),c=+v('t-c'),b=+v('t-b');
+
+    const pdf=x=>{ if(x<a||x>b)return 0; if(x<=c)return 2*(x-a)/((b-a)*(c-a)); return 2*(b-x)/((b-a)*(b-c)); };
+
+    const cdf=x=>triCDF(x,a,c,b);
+
+    return{pdf,cdf,domain:[a-(b-a)*0.1, b+(b-a)*0.1],x1id:'t-x1',x2id:'t-x2',pbid:'t-pb',paid:'t-pa',pb2id:'t-pb2',formula:`Triangular(a=${a}, c=${c}, b=${b})`};
+
+  }
+
+  if(dist==='linear'){
+
+    const a=+v('l-a'),b=+v('l-b'),dir=v('l-dir');
+
+    const pdf=linPDF(a,b,dir);
+
+    const cdf=x=>integrate(pdf,a,Math.max(a,Math.min(b,x)));
+
+    return{pdf,cdf,domain:[a-(b-a)*0.1, b+(b-a)*0.1],x1id:'l-x1',x2id:'l-x2',pbid:'l-pb',paid:'l-pa',pb2id:'l-pb2',formula:`${dir==='inc'?'Increasing':'Decreasing'} Linear PDF on [${a}, ${b}]`};
+
+  }
+
+  if(dist==='piecewise'){
+
+    let pw; try{ pw=parsePW(document.getElementById('pw-pieces').value); }catch(e){ return null; }
+
+    const{ps,area}=pw;
+
+    const minX=Math.min(...ps.map(p=>p.a)), maxX=Math.max(...ps.map(p=>p.b));
+
+    const pdf=x=>pwPDF(x,ps,area);
+
+    const cdf=x=>pwCDF(x,ps,area);
+
+    return{pdf,cdf,domain:[minX-(maxX-minX)*0.1, maxX+(maxX-minX)*0.1],x1id:'pw-x1',x2id:'pw-x2',pbid:'pw-pb',paid:'pw-pa',pb2id:'pw-pb2',formula:`Piecewise PDF — ${ps.length} pieces, total area normalized`};
+
+  }
+
+  if(dist==='normal'){
+
+    const mu=+v('n-mu'),sigma=+v('n-sigma');
+
+    const pdf=x=>normalPDF(x,mu,sigma);
+
+    const cdf=x=>normalCDF(x,mu,sigma);
+
+    return{pdf,cdf,domain:[mu-4.5*sigma, mu+4.5*sigma],x1id:'n-x1',x2id:'n-x2',pbid:'n-pb',paid:'n-pa',pb2id:'n-pb2',formula:`Normal(μ=${mu}, σ=${sigma}) — P(μ±σ) ≈ 0.6827`};
+
+  }
+
+  return null;
+
+}
+
+function v(id){ return document.getElementById(id).value; }
+
+function sv(id,val){ document.getElementById(id).textContent=val; }
+
+// ===== C8 CANVAS =====
+
+const cvs = document.getElementById('c8-canvas');
+
+const ctx = cvs.getContext('2d');
+
+let canvasInfo = null; // stores pixel mapping info
+
+function resizeCanvas(){
+
+  const rect = cvs.getBoundingClientRect();
+
+  cvs.width = rect.width * window.devicePixelRatio;
+
+  cvs.height = rect.height * window.devicePixelRatio;
+
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+}
+
+function updateC8(){
+
+  resizeCanvas();
+
+  const info = getPDFandCDF(currentDist);
+
+  if(!info) return;
+
+  const{pdf,cdf,domain,x1id,x2id,pbid,paid,pb2id,formula} = info;
+
+  c8Domain = domain;
+
+  const x1 = parseFloat(document.getElementById(x1id).value);
+
+  const x2 = parseFloat(document.getElementById(x2id).value);
+
+  // Build data
+
+  const N = 500;
+
+  const xs = [], ys = [];
+
+  for(let i=0;i<=N;i++){ const x=domain[0]+(domain[1]-domain[0])*i/N; xs.push(x); ys.push(Math.max(0,pdf(x))); }
+
+  c8Xs = xs; c8Ys = ys;
+
+  // Probabilities
+
+  const lo = domain[0], hi = domain[1];
+
+  const cx1 = Math.max(lo,Math.min(hi,x1));
+
+  const cx2 = Math.max(lo,Math.min(hi,x2));
+
+  const pb = cdf(cx1);
+
+  const pa = 1-cdf(cx2);
+
+  const pbet = cdf(cx2)-cdf(cx1);
+
+  sv(pbid, pb.toFixed(4));
+
+  sv(paid, pa.toFixed(4));
+
+  sv(pb2id, pbet.toFixed(4));
+
+  document.getElementById('c8-formula').innerHTML = formula;
+
+  drawC8Canvas(xs, ys, x1, x2, domain);
+
+  canvasInfo = {xs, ys, domain, x1id, x2id, pbid, paid, pb2id, info};
+
+}
+
+function drawC8Canvas(xs, ys, x1, x2, domain) {
+
+  const W = cvs.width/window.devicePixelRatio;
+
+  const H = cvs.height/window.devicePixelRatio;
+
+  const PAD = {top:18, right:18, bottom:38, left:52};
+
+  const pw = W-PAD.left-PAD.right;
+
+  const ph = H-PAD.top-PAD.bottom;
+
+  ctx.clearRect(0,0,W,H);
+
+  const xMin=domain[0], xMax=domain[1];
+
+  const yMax = Math.max(...ys)*1.18 || 1;
+
+  function px(x){ return PAD.left + (x-xMin)/(xMax-xMin)*pw; }
+
+  function py(y){ return PAD.top + ph - y/yMax*ph; }
+
+  // Grid
+
+  ctx.strokeStyle='rgba(90,42,68,0.5)'; ctx.lineWidth=1;
+
+  const yTicks=5;
+
+  for(let i=0;i<=yTicks;i++){
+
+    const y=yMax*i/yTicks;
+
+    const cy=py(y);
+
+    ctx.beginPath(); ctx.moveTo(PAD.left,cy); ctx.lineTo(PAD.left+pw,cy); ctx.stroke();
+
+    ctx.fillStyle='rgba(192,132,170,0.7)'; ctx.font='10px Segoe UI'; ctx.textAlign='right';
+
+    ctx.fillText(y.toFixed(3), PAD.left-6, cy+4);
+
+  }
+
+  const xTicks=8;
+
+  for(let i=0;i<=xTicks;i++){
+
+    const x=xMin+(xMax-xMin)*i/xTicks;
+
+    const cx=px(x);
+
+    ctx.beginPath(); ctx.moveTo(cx,PAD.top); ctx.lineTo(cx,PAD.top+ph); ctx.stroke();
+
+    ctx.fillStyle='rgba(192,132,170,0.7)'; ctx.font='10px Segoe UI'; ctx.textAlign='center';
+
+    ctx.fillText(x.toFixed(1), cx, PAD.top+ph+16);
+
+  }
+
+  // Axes
+
+  ctx.strokeStyle='rgba(90,42,68,0.9)'; ctx.lineWidth=1.5;
+
+  ctx.beginPath(); ctx.moveTo(PAD.left,PAD.top); ctx.lineTo(PAD.left,PAD.top+ph); ctx.lineTo(PAD.left+pw,PAD.top+ph); ctx.stroke();
+
+  // Shaded region (x1 to x2)
+
+  const sx1=Math.min(x1,x2), sx2=Math.max(x1,x2);
+
+  const grad = ctx.createLinearGradient(0,0,0,ph);
+
+  grad.addColorStop(0,'rgba(244,114,182,0.38)');
+
+  grad.addColorStop(1,'rgba(192,132,252,0.12)');
+
+  ctx.fillStyle=grad;
+
+  ctx.beginPath();
+
+  ctx.moveTo(px(sx1), py(0));
+
+  for(let i=0;i<xs.length;i++){
+
+    if(xs[i]>=sx1&&xs[i]<=sx2) ctx.lineTo(px(xs[i]), py(ys[i]));
+
+  }
+
+  ctx.lineTo(px(sx2), py(0));
+
+  ctx.closePath(); ctx.fill();
+
+  // PDF curve
+
+  const gradient = ctx.createLinearGradient(px(xMin),0,px(xMax),0);
+
+  gradient.addColorStop(0,'#f472b6');
+
+  gradient.addColorStop(0.5,'#c084fc');
+
+  gradient.addColorStop(1,'#fb7185');
+
+  ctx.strokeStyle=gradient; ctx.lineWidth=2.8; ctx.lineJoin='round';
+
+  ctx.beginPath();
+
+  for(let i=0;i<xs.length;i++){
+
+    if(i===0) ctx.moveTo(px(xs[i]),py(ys[i]));
+
+    else ctx.lineTo(px(xs[i]),py(ys[i]));
+
+  }
+
+  ctx.stroke();
+
+  // Drag lines
+
+  function drawDragLine(xv, color, label) {
+
+    const cx=px(xv);
+
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+
+    ctx.beginPath(); ctx.moveTo(cx,PAD.top); ctx.lineTo(cx,PAD.top+ph); ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // handle circle
+
+    ctx.beginPath(); ctx.arc(cx, PAD.top+ph/2, 7, 0, Math.PI*2);
+
+    ctx.fillStyle=color; ctx.fill();
+
+    ctx.fillStyle='#fff'; ctx.font='bold 9px Segoe UI'; ctx.textAlign='center';
+
+    ctx.fillText(label, cx, PAD.top+ph/2+3);
+
+    // value label
+
+    ctx.fillStyle=color; ctx.font='bold 11px Segoe UI'; ctx.textAlign='center';
+
+    ctx.fillText(xv.toFixed(2), cx, PAD.top-4);
+
+  }
+
+  drawDragLine(x1, '#fb7185', 'x₁');
+
+  drawDragLine(x2, '#c084fc', 'x₂');
+
+}
+
+// Canvas px → domain x
+
+function canvasPxToX(mouseX) {
+
+  const rect = cvs.getBoundingClientRect();
+
+  const W = rect.width;
+
+  const PAD = {left:52, right:18};
+
+  const pw = W - PAD.left - PAD.right;
+
+  const xMin=c8Domain[0], xMax=c8Domain[1];
+
+  return xMin + ((mouseX - rect.left - PAD.left) / pw) * (xMax - xMin);
+
+}
+
+function getClosestLine(mouseX) {
+
+  if(!canvasInfo) return null;
+
+  const x = canvasPxToX(mouseX);
+
+  const x1 = parseFloat(document.getElementById(canvasInfo.x1id).value);
+
+  const x2 = parseFloat(document.getElementById(canvasInfo.x2id).value);
+
+  const d1 = Math.abs(x - x1), d2 = Math.abs(x - x2);
+
+  const range = (c8Domain[1]-c8Domain[0]);
+
+  if(d1 < range*0.05 && d1 <= d2) return 'x1';
+
+  if(d2 < range*0.05) return 'x2';
+
+  return null;
+
+}
+
+cvs.addEventListener('mousedown', e => {
+
+  const line = getClosestLine(e.clientX);
+
+  if(line) { dragState = line; cvs.style.cursor='grabbing'; }
+
+});
+
+cvs.addEventListener('mousemove', e => {
+
+  if(!canvasInfo) return;
+
+  if(dragState) {
+
+    let x = canvasPxToX(e.clientX);
+
+    x = Math.max(c8Domain[0], Math.min(c8Domain[1], x));
+
+    const id = dragState==='x1' ? canvasInfo.x1id : canvasInfo.x2id;
+
+    document.getElementById(id).value = x.toFixed(3);
+
+    updateC8();
+
+  } else {
+
+    cvs.style.cursor = getClosestLine(e.clientX) ? 'ew-resize' : 'default';
+
+  }
+
+});
+
+cvs.addEventListener('mouseup', () => { dragState=null; cvs.style.cursor='default'; });
+
+cvs.addEventListener('mouseleave', () => { dragState=null; });
+
+// Touch support
+
+cvs.addEventListener('touchstart', e => {
+
+  e.preventDefault();
+
+  const touch = e.touches[0];
+
+  const line = getClosestLine(touch.clientX);
+
+  if(line) dragState = line;
+
+}, {passive:false});
+
+cvs.addEventListener('touchmove', e => {
+
+  e.preventDefault();
+
+  if(!dragState || !canvasInfo) return;
+
+  const touch = e.touches[0];
+
+  let x = canvasPxToX(touch.clientX);
+
+  x = Math.max(c8Domain[0], Math.min(c8Domain[1], x));
+
+  const id = dragState==='x1' ? canvasInfo.x1id : canvasInfo.x2id;
+
+  document.getElementById(id).value = x.toFixed(3);
+
+  updateC8();
+
+}, {passive:false});
+
+cvs.addEventListener('touchend', () => { dragState=null; });
+
+// ===== C9 =====
+
+let c9ChartInst = null;
+
+function loadCSV(e) {
+
+  const file=e.target.files[0]; if(!file) return;
+
+  const reader=new FileReader();
+
+  reader.onload=ev=>{ document.getElementById('c9-raw').value=ev.target.result; parseC9Data(); };
+
+  reader.readAsText(file);
+
+}
+
+function parseC9Data() {
+
+  const raw=document.getElementById('c9-raw').value;
+
+  const vals=raw.split(/[\s,;\n]+/).map(s=>parseFloat(s)).filter(v=>!isNaN(v));
+
+  if(vals.length<3){alert('Need at least 3 numeric values.');return;}
+
+  c9Data=vals;
+
+  drawC9Histogram(vals);
+
+}
+
+function drawC9Histogram(data) {
+
+  const bins=Math.max(6,Math.min(20,Math.ceil(Math.sqrt(data.length))));
+
+  const mn=Math.min(...data), mx=Math.max(...data);
+
+  const w=(mx-mn)/bins;
+
+  const counts=new Array(bins).fill(0);
+
+  data.forEach(v=>{ let i=Math.floor((v-mn)/w); if(i===bins)i=bins-1; counts[i]++; });
+
+  const density=counts.map(c=>c/(data.length*w));
+
+  const labels=Array.from({length:bins},(_,i)=>(mn+(i+0.5)*w).toFixed(2));
+
+  if(c9ChartInst) c9ChartInst.destroy();
+
+  const canvas=document.getElementById('c9-canvas');
+
+  c9ChartInst=new Chart(canvas,{
+
+    type:'bar',
+
+    data:{labels, datasets:[{label:'Empirical Density',data:density,backgroundColor:'rgba(244,114,182,0.3)',borderColor:'#f472b6',borderWidth:1.5,barPercentage:1,categoryPercentage:1}]},
+
+    options:{
+
+      responsive:true,maintainAspectRatio:false,animation:false,
+
+      plugins:{legend:{display:false}},
+
+      scales:{
+
+        x:{ticks:{maxTicksLimit:10,color:'#c084aa'},grid:{color:'rgba(90,42,68,0.4)'}},
+
+        y:{ticks:{color:'#c084aa'},grid:{color:'rgba(90,42,68,0.4)'},title:{display:true,text:'Density',color:'#c084aa'}}
+
+      }
+
+    }
+
+  });
+
+  document.getElementById('c9-interp').classList.add('hidden');
+
+  document.getElementById('c9-probs').classList.add('hidden');
+
+  document.getElementById('fit-params-card').classList.add('hidden');
+
+}
+
+function fitDist(){
+
+  if(c9Data.length<3){alert('Load data first.');return;}
+
+  const data=c9Data;
+
+  const mn=Math.min(...data), mx=Math.max(...data);
+
+  const mean=data.reduce((a,b)=>a+b,0)/data.length;
+
+  const std=Math.sqrt(data.reduce((a,v)=>a+(v-mean)**2,0)/data.length);
+
+  const d=currentFitDist;
+
+  let params={}, pdfFn, cdfFn, label;
+
+  if(d==='uniform'){
+
+    params={a:mn.toFixed(4),b:mx.toFixed(4)};
+
+    pdfFn=x=>(x>=mn&&x<=mx?1/(mx-mn):0);
+
+    cdfFn=x=>Math.max(0,Math.min(1,(x-mn)/(mx-mn)));
+
+    label=`Uniform(${mn.toFixed(3)}, ${mx.toFixed(3)})`;
+
+  } else if(d==='triangular'){
+
+    const c=Math.max(mn+1e-9,Math.min(mx-1e-9,3*mean-mn-mx));
+
+    params={a:mn.toFixed(4),c:c.toFixed(4),b:mx.toFixed(4)};
+
+    pdfFn=x=>{if(x<mn||x>mx)return 0;if(x<=c)return 2*(x-mn)/((mx-mn)*(c-mn));return 2*(mx-x)/((mx-mn)*(mx-c));};
+
+    cdfFn=x=>triCDF(x,mn,c,mx);
+
+    label=`Triangular(${mn.toFixed(2)}, c=${c.toFixed(2)}, ${mx.toFixed(2)})`;
+
+  } else if(d==='linear'){
+
+    const dir=mean>(mn+mx)/2?'inc':'dec';
+
+    pdfFn=linPDF(mn,mx,dir);
+
+    cdfFn=x=>integrate(pdfFn,mn,Math.max(mn,Math.min(mx,x)));
+
+    params={a:mn.toFixed(4),b:mx.toFixed(4),direction:dir};
+
+    label=`Linear ${dir} [${mn.toFixed(2)},${mx.toFixed(2)}]`;
+
+  } else if(d==='piecewise'){
+
+    const bins=4, w=(mx-mn)/bins;
+
+    const ps=Array.from({length:bins},(_,i)=>{const a=mn+i*w,b=mn+(i+1)*w;const k=data.filter(v=>v>=a&&v<b).length;return{a,b,k};});
+
+    const area=ps.reduce((s,p)=>s+p.k*(p.b-p.a),0);
+
+    params=Object.fromEntries(ps.map((p,i)=>[`piece ${i+1}`,`[${p.a.toFixed(1)},${p.b.toFixed(1)}] k=${(p.k/area).toFixed(4)}`]));
+
+    pdfFn=x=>pwPDF(x,ps,area);
+
+    cdfFn=x=>pwCDF(x,ps,area);
+
+    label=`Piecewise Uniform (4 bins)`;
+
+  } else {
+
+    params={μ:mean.toFixed(4),'σ':std.toFixed(4)};
+
+    pdfFn=x=>normalPDF(x,mean,std);
+
+    cdfFn=x=>normalCDF(x,mean,std);
+
+    label=`Normal(μ=${mean.toFixed(3)}, σ=${std.toFixed(3)})`;
+
+  }
+
+  // Histogram data
+
+  const bins2=Math.max(6,Math.min(20,Math.ceil(Math.sqrt(data.length))));
+
+  const bw=(mx-mn)/bins2;
+
+  const counts=new Array(bins2).fill(0);
+
+  data.forEach(v=>{let i=Math.floor((v-mn)/bw);if(i===bins2)i=bins2-1;counts[i]++;});
+
+  const density=counts.map(c=>c/(data.length*bw));
+
+  const labels2=Array.from({length:bins2},(_,i)=>(mn+(i+0.5)*bw).toFixed(2));
+
+  const pdfOverlay=labels2.map(l=>pdfFn(parseFloat(l)));
+
+  if(c9ChartInst) c9ChartInst.destroy();
+
+  c9ChartInst=new Chart(document.getElementById('c9-canvas'),{
+
+    type:'bar',
+
+    data:{labels:labels2,datasets:[
+
+      {label:'Empirical Density',data:density,backgroundColor:'rgba(244,114,182,0.28)',borderColor:'#f472b6',borderWidth:1.5,barPercentage:1,categoryPercentage:1},
+
+      {label:`Fitted: ${label}`,data:pdfOverlay,type:'line',borderColor:'#c084fc',borderWidth:2.5,fill:false,pointRadius:0,tension:0.35,borderDash:[]}
+
+    ]},
+
+    options:{
+
+      responsive:true,maintainAspectRatio:false,animation:false,
+
+      plugins:{legend:{display:true,labels:{color:'#c084aa',boxWidth:12,font:{size:11}}}},
+
+      scales:{
+
+        x:{ticks:{maxTicksLimit:10,color:'#c084aa'},grid:{color:'rgba(90,42,68,0.4)'}},
+
+        y:{ticks:{color:'#c084aa'},grid:{color:'rgba(90,42,68,0.4)'}}
+
+      }
+
+    }
+
+  });
+
+  // Params display
+
+  const pc=document.getElementById('fit-params-content');
+
+  pc.innerHTML=Object.entries(params).map(([k,val])=>`<div class="fit-card"><div class="fname">${k}</div><div class="fparam">${val}</div></div>`).join('');
+
+  document.getElementById('fit-params-card').classList.remove('hidden');
+
+  // RMSE interpretation
+
+  const rmse=Math.sqrt(labels2.reduce((s,l,i)=>s+(pdfFn(parseFloat(l))-density[i])**2,0)/bins2);
+
+  
+
+  const ie=document.getElementById('c9-interp');
+
+  ie.innerHTML=`<strong>Fitted:</strong> ${label} &nbsp;|&nbsp; <strong>RMSE:</strong> ${rmse.toFixed(5)}<br>${rmse<0.02?'✅ Excellent fit — the model closely follows the empirical distribution.':rmse<0.07?'⚠️ Moderate fit — captures general shape but misses some features.':'❌ Poor fit — consider a different distribution for this dataset.'}`;
+
+  ie.classList.remove('hidden');
+
+  // C10 probability calculations
+
+  const p1=mean-std, p2=mean+std;
+
+  const pInner=cdfFn(p2)-cdfFn(p1);
+
+  const pOuter=cdfFn(mean-2*std)+(1-cdfFn(mean+2*std));
+
+  const pe=document.getElementById('c9-probs');
+
+  pe.innerHTML=`<strong>Model:</strong> ${label}<br>
+
+<strong>μ =</strong> ${mean.toFixed(4)} &nbsp; <strong>σ =</strong> ${std.toFixed(4)}<br>
+
+<strong>P(μ−σ &lt; X &lt; μ+σ)</strong> = P(${p1.toFixed(3)} &lt; X &lt; ${p2.toFixed(3)}) = <strong>${pInner.toFixed(5)}</strong><br>
+
+<strong>P(X &lt; μ−2σ or X &gt; μ+2σ)</strong> = <strong>${pOuter.toFixed(5)}</strong>`;
+
+  pe.classList.remove('hidden');
+
+}
+
+function saveUrl(){
+
+  const url=document.getElementById('deploy-url').value.trim();
+
+  if(!url)return;
+
+  document.getElementById('deploy-show').innerHTML=`<a href="${url}" target="_blank" style="color:var(--pink)">${url}</a>`;
+
+}
+
+// ===== INIT =====
+
+window.addEventListener('load', ()=>{ updateC8(); });
+
+window.addEventListener('resize', ()=>{ if(document.getElementById('panel-c8').classList.contains('active')) updateC8(); });
+
+</script>
+
+</body>
+
+</html>
